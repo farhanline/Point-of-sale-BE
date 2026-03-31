@@ -56,4 +56,4 @@ $ npx knex help
   contoh : anggap branch `task-001` adalah branch yang aktif
   ```bash
   (task-001) $ git pull origin develop
-  ```
+  ```# Point-of-sale-BE
