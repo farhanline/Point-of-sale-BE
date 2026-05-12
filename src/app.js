@@ -1,19 +1,25 @@
-const express = require('express')
-const app = express()
+require('dotenv').config();
+const express = require('express');
+const app = express();
+const cors = require('cors');
 
-app.use(express.json())
+const authRoutes = require('./routes/auth.routes');
+const produkRoutes = require('./routes/produk.routes');
+const transaksiRoutes = require('./routes/transaksi.routes'); // ✅ cuma sekali
+const memberRoutes = require('./routes/member.routes');
 
-// ROUTER
-const authRoutes = require('./routes/auth.routes')
+app.use(express.json());
+app.use(cors());
 
-// PREFIX
-app.use('/auth', authRoutes)
+// routes
+app.use('/auth', authRoutes);
+app.use('/produk', produkRoutes);
+app.use('/transaksi', transaksiRoutes);
+app.use('/member', memberRoutes);
 
+// test
 app.get('/', (req, res) => {
-  res.send('Hello Express')
-})
+  res.send('API POS jalan 🚀');
+});
 
-const userRoutes = require('./routes/user.routes')
-app.use('/users', userRoutes)
-
-module.exports = app
+module.exports = app;

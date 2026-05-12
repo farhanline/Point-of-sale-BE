@@ -1,12 +1,28 @@
-const express = require('express')
-const router = express.Router()
+const express = require("express");
 
-const authMiddleware = require('../middlewares/auth.middleware')
-const authController = require('../controllers/auth.controller')
+const router = express.Router();
 
-router.post('/login', authController.login)
+// IMPORT CONTROLLER
+const authController = require(
+  "../controllers/auth.controller"
+);
 
-// route TERPROTEKSI
-router.post('/logout', authMiddleware, authController.logout)
+// LOGIN
+router.post(
+  "/login",
+  authController.login
+);
 
-module.exports = router
+// REGISTER
+router.post(
+  "/register",
+  authController.register
+);
+
+// TOPUP
+router.post(
+  "/topup",
+  authController.topupSaldo
+);
+
+module.exports = router;

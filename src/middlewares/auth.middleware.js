@@ -1,19 +1,25 @@
-const jwt = require('jsonwebtoken')
-const AppError = require('../errors/AppError')
+const jwt = require('jsonwebtoken');
 
 module.exports = (req, res, next) => {
-    const authHeader = req.headers.authorization
+  const authHeader = req.headers.authorization;
 
-    if (!authHeader) {
-        return next(new AppError('TOKEN_REQUIRED', 401))
-    }
+  if (!authHeader) {
+    return res.status(401).json({
+      success: false,
+      message: "Token tidak ada"
+    });
+  }
 
-    const token = authHeader.split(' ')[1]
+  const token = authHeader.split(" ")[1];
 
-    try {
-        req.user = jwt.verify(token, 'SECRET_KEY') // inject user
-        next()
-    } catch (err) {
-        next(new AppError('INVALID_TOKEN', 401))
-    }
-}
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({
+      success: false,
+      message: "Token tidak valid"
+    });
+  }
+};

@@ -7,17 +7,28 @@
   },
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "```bash\r $ git clone https://github.com/alitade/yadika-pplg-xi-be.git [kls-tim-project]\r $ rm -rf .git\r $\r $ git init\r $ git add . \r $ git commit -m \"first commit\"\r $ git branch -M main\r $ git remote add origin [ssh / http repo]\r $ git push -u origin main\r ```",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "dotenv": "^17.3.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "knex": "^3.1.0",
-    "mysql2": "^3.17.2"
+    "knex": "^3.2.9",
+    "mysql2": "^3.22.3"
   },
   "devDependencies": {
     "knex-cli": "^1.0.1",
     "nodemon": "^3.1.11"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alitade/yadika-pplg-xi-be.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/alitade/yadika-pplg-xi-be/issues"
+  },
+  "homepage": "https://github.com/alitade/yadika-pplg-xi-be#readme"
 }

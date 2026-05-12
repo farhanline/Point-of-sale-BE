@@ -1,31 +1,25 @@
-const bcrypt = require('bcrypt')
-const jwt = require('jsonwebtoken')
-const AppError = require('../errors/AppError')
-const userModel = require('../models/user.model')
+const jwt = require('jsonwebtoken');
 
-exports.login = async (username, password) => {
-  if (!username || !password) {
-    throw new AppError('USERNAME_PASSWORD_REQUIRED', 400)
-  }
+exports.login = ({ email, password }) => {
 
-  const user = await userModel.findByUsername(username)
+  // nanti diganti database
+  if (email === "admin@gmail.com" && password === "123456") {
 
-  if (!user) {
-    throw new AppError('INVALID_CREDENTIALS', 401)
-  }
-
-  const isMatch = await bcrypt.compare(password, user.password)
-
-  if (!isMatch) {
-    throw new AppError('INVALID_CREDENTIALS', 401)
-  }
-
-  const token = jwt.sign(
-      { id: user.id, role: user.role },
+    const token = jwt.sign(
+      { email },
       process.env.JWT_SECRET,
-      { expiresIn: '1h' }
-  )
+      { expiresIn: "1h" }
+    );
 
-  return { token }
-}
+    return {
+      success: true,
+      message: "Login berhasil",
+      data: { token }
+    };
+  }
 
+  return {
+    success: false,
+    message: "Email atau password salah"
+  };
+};
