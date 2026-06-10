@@ -1,129 +1,147 @@
-let dataProduk = [
-  { id: 1, nama: "Ayam Bakar Madu Dan Nasi", harga: 25000, stok: 100 },
-  { id: 2, nama: "Ayam Bakar Pedas Dan Nasi", harga: 23000, stok: 100 },
-  { id: 3, nama: "Ayam Bakar Original Dan Nasi", harga: 20000, stok: 100 },
-  { id: 4, nama: "Es Teh Manis", harga: 5000, stok: 100 },
-  { id: 5, nama: "Jus Jeruk", harga: 10000, stok: 100 },
-  { id: 6, nama: "Es Coklat", harga: 12000, stok: 100 },
-  {id: 7, nama: "Nasi Goreng Spesial", harga: 15000, stok: 100},
-  {id: 8, nama: "Mie Goreng Ayam", harga: 12000, stok: 100},
-  {id: 9, nama: "Sate Ayam Madura", harga: 20000, stok: 100},
-  {id: 10, nama: "Sate Kambing", harga: 25000, stok: 100},
-  {id: 11, nama: "Air Putih", harga : 2000, stok: 100},
-];
+const db = require("../config/db");
 
-exports.dataProduk = dataProduk;
-
+// GET ALL PRODUK
 exports.getAllProduk = (req, res) => {
-  res.json({
-    success: true,
-    data: dataProduk
-  });
+
+  db.query(
+    "SELECT * FROM produk",
+    (err, result) => {
+
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: err.message
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result
+      });
+
+    }
+  );
+
 };
 
+
+// SEARCH PRODUK
 exports.searchProduk = (req, res) => {
+
   const { q } = req.query;
 
-  if (!q) {
-    return res.status(400).json({
-      success: false,
-      message: "Query pencarian wajib diisi"
-    });
-  }
+  db.query(
+    "SELECT * FROM produk WHERE nama LIKE ?",
+    [`%${q}%`],
+    (err, result) => {
 
-  const hasil = dataProduk.filter(item =>
-    item.nama.toLowerCase().includes(q.toLowerCase())
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: err.message
+        });
+      }
+
+      res.json({
+        success: true,
+        data: result
+      });
+
+    }
   );
 
-  res.json({
-    success: true,
-    data: hasil
-  });
 };
 
+
+// CREATE PRODUK
 exports.createProduk = (req, res) => {
-  const { nama, harga } = req.body || {};
 
-  if (!nama || !harga) {
-    return res.status(400).json({
-      success: false,
-      message: "Nama dan harga wajib diisi"
-    });
-  }
-
-  const isExist = dataProduk.find(
-    item => item.nama.toLowerCase() === nama.toLowerCase()
-  );
-
-  if (isExist) {
-    return res.status(400).json({
-      success: false,
-      message: "Produk dengan nama tersebut sudah ada"
-    });
-  }
-
-  const produkBaru = {
-    id: dataProduk.length + 1,
+  const {
     nama,
     harga,
-    gambar: "..."
-  };
+    stok
+  } = req.body;
 
-  dataProduk.push(produkBaru);
+  db.query(
+    "INSERT INTO produk (nama, harga, stok) VALUES (?, ?, ?)",
+    [nama, harga, stok],
+    (err, result) => {
 
-  res.json({
-    success: true,
-    message: "Produk berhasil ditambahkan",
-    data: produkBaru
-  });
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: err.message
+        });
+      }
+
+      res.json({
+        success: true,
+        message: "Produk berhasil ditambah"
+      });
+
+    }
+  );
+
 };
 
 
-// ✏️ UPDATE PRODUK (TS007)
+// UPDATE PRODUK
 exports.updateProduk = (req, res) => {
+
   const { id } = req.params;
-  const { nama, harga } = req.body || {};
 
-  const produk = dataProduk.find(item => item.id == id);
+  const {
+    nama,
+    harga,
+    stok
+  } = req.body;
 
-  if (!produk) {
-    return res.status(404).json({
-      success: false,
-      message: "Produk tidak ditemukan"
-    });
-  }
+  db.query(
+    "UPDATE produk SET nama=?, harga=?, stok=? WHERE id=?",
+    [nama, harga, stok, id],
+    (err, result) => {
 
-  if (nama) produk.nama = nama;
-  if (harga) produk.harga = harga;
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: err.message
+        });
+      }
 
-  res.json({
-    success: true,
-    message: "Produk berhasil diupdate",
-    data: produk
-  });
+      res.json({
+        success: true,
+        message: "Produk berhasil diupdate"
+      });
+
+    }
+  );
+
 };
 
 
-// ❌ DELETE PRODUK
+// DELETE PRODUK
 exports.deleteProduk = (req, res) => {
+
   const { id } = req.params;
 
-  const index = dataProduk.findIndex(item => item.id == id);
+  db.query(
+    "DELETE FROM produk WHERE id=?",
+    [id],
+    (err, result) => {
 
-  if (index === -1) {
-    return res.status(404).json({
-      success: false,
-      message: "Produk tidak ditemukan"
-    });
-  }
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: err.message
+        });
+      }
 
-  const produkDihapus = dataProduk[index];
+      res.json({
+        success: true,
+        message: "Produk berhasil dihapus"
+      });
 
-  dataProduk.splice(index, 1);
+    }
+  );
 
-  res.json({
-    success: true,
-    message: "Produk berhasil dihapus",
-    data: produkDihapus
-  });
 };

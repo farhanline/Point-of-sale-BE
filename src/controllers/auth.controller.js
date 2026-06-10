@@ -18,6 +18,8 @@ let users = [
   }
 ];
 
+exports.users = users;
+
 // ==============================
 // REGISTER
 // ==============================
@@ -141,22 +143,20 @@ exports.topupSaldo = (req, res) => {
 
   const { userId, nominal } = req.body;
 
+  console.log("USER ID:", userId);
+  console.log("USERS:", users);
+
   const user = users.find(
     u => u.id == userId
   );
 
   if (!user) {
-    return res.status(404).json({
+
+    return res.json({
       success: false,
       message: "User tidak ditemukan"
     });
-  }
 
-  if (!nominal || nominal <= 0) {
-    return res.status(400).json({
-      success: false,
-      message: "Nominal tidak valid"
-    });
   }
 
   user.saldo += Number(nominal);
@@ -164,11 +164,7 @@ exports.topupSaldo = (req, res) => {
   res.json({
     success: true,
     message: "Top up berhasil",
-
-    data: {
-      saldo: user.saldo
-    }
+    data: user
   });
-};
 
-exports.users = users;
+};

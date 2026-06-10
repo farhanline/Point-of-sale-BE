@@ -19,7 +19,7 @@ app.use('/member', memberRoutes);
 
 // test
 app.get('/', (req, res) => {
-  res.send('API POS jalan 🚀');
+  res.send('API POS jalan');
 });
 
 module.exports = app;
