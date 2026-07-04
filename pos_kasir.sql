@@ -57,6 +57,9 @@ INSERT INTO `produk` (`id`, `nama`, `harga`, `stok`) VALUES
 CREATE TABLE `transaksi` (
   `id` int NOT NULL,
   `total` int NOT NULL,
+  `metode_pembayaran` varchar(20) DEFAULT 'cash',
+  `bayar` int DEFAULT NULL,
+  `kembalian` int DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

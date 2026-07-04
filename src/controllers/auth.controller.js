@@ -139,6 +139,35 @@ exports.getUser = (req, res) => {
   });
 };
 
+exports.forgotPassword = (req, res) => {
+  const { username, email, newPassword } = req.body;
+
+  if (!username || !email || !newPassword) {
+    return res.status(400).json({
+      success: false,
+      message: "Username, email, dan password baru wajib diisi"
+    });
+  }
+
+  const user = users.find(
+    u => u.username === username && u.email === email
+  );
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      message: "Username atau email tidak cocok"
+    });
+  }
+
+  user.password = newPassword;
+
+  res.json({
+    success: true,
+    message: "Password berhasil diubah. Silakan login kembali."
+  });
+};
+
 exports.topupSaldo = (req, res) => {
 
   const { userId, nominal } = req.body;

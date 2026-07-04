@@ -9,10 +9,14 @@ app.use(express.json());
 const produkRoutes = require("./routes/produk.routes");
 const authRoutes = require("./routes/auth.routes");
 const transaksiRoutes = require("./routes/transaksi.routes");
+const shiftRoutes = require("./routes/shift.routes");
+const memberRoutes = require("./routes/member.routes");
 
 app.use("/produk", produkRoutes);
 app.use("/auth", authRoutes);
 app.use("/transaksi", transaksiRoutes);
+app.use("/shift", shiftRoutes);
+app.use("/member", memberRoutes);
 
 const PORT = 3000;
 

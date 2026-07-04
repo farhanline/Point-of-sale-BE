@@ -1,17 +1,29 @@
 const db = require("../config/db");
+const { isShiftOpen } = require("./shift.controller");
 
-// DATA SEMENTARA
 let dataTransaksi = [];
 let dataHold = [];
 let dataHistory = [];
 
-
-// =======================================
-// CREATE TRANSAKSI
-// =======================================
 exports.createTransaksi = (req, res) => {
+  if (!isShiftOpen()) {
+    return res.status(400).json({
+      success: false,
+      message: "Kasir belum dibuka. Buka shift terlebih dahulu."
+    });
+  }
 
-  const { items, bayar } = req.body;
+  const { items, bayar, metode_pembayaran } = req.body;
+
+  const METODE_VALID = ["cash", "qris", "dana", "gopay", "ovo"];
+  const metode = (metode_pembayaran || "cash").toLowerCase();
+
+  if (!METODE_VALID.includes(metode)) {
+    return res.status(400).json({
+      success: false,
+      message: "Metode pembayaran tidak valid"
+    });
+  }
 
   if (!items || items.length === 0) {
     return res.status(400).json({
@@ -22,16 +34,13 @@ exports.createTransaksi = (req, res) => {
 
   let total = 0;
   let detail = [];
-
   let selesai = 0;
 
   items.forEach((item) => {
-
     db.query(
       "SELECT * FROM produk WHERE id=?",
       [item.id],
       (err, result) => {
-
         if (err) {
           return res.status(500).json({
             success: false,
@@ -55,9 +64,7 @@ exports.createTransaksi = (req, res) => {
           });
         }
 
-        const subtotal =
-          produk.harga * item.qty;
-
+        const subtotal = produk.harga * item.qty;
         total += subtotal;
 
         detail.push({
@@ -70,80 +77,77 @@ exports.createTransaksi = (req, res) => {
 
         selesai++;
 
-        // JIKA SEMUA PRODUK SUDAH DICEK
         if (selesai === items.length) {
+          let uangBayar;
+          let kembalian;
 
-          const uangBayar = Number(bayar);
+          if (metode === "cash") {
+            uangBayar = Number(bayar);
 
-          if (uangBayar < total) {
-            return res.status(400).json({
-              success: false,
-              message: "Uang kurang"
-            });
+            if (uangBayar < total) {
+              return res.status(400).json({
+                success: false,
+                message: "Uang kurang"
+              });
+            }
+
+            kembalian = uangBayar - total;
+          } else {
+            uangBayar = total;
+            kembalian = 0;
           }
 
-          const kembalian =
-            uangBayar - total;
-
-          // KURANGI STOK
           items.forEach((item2) => {
-
             db.query(
               "UPDATE produk SET stok = stok - ? WHERE id=?",
               [item2.qty, item2.id]
             );
-
           });
 
-          // TAMBAH KAS
           db.query(
-  "INSERT INTO transaksi (total) VALUES (?)",
-  [total]
-);
+            "INSERT INTO transaksi (total, metode_pembayaran, bayar, kembalian) VALUES (?, ?, ?, ?)",
+            [total, metode, uangBayar, kembalian],
+            (insertErr) => {
+              if (insertErr) {
+                db.query(
+                  "INSERT INTO transaksi (total) VALUES (?)",
+                  [total],
+                  () => {}
+                );
+              }
+            }
+          );
 
           const transaksi = {
-
             id: dataTransaksi.length + 1,
-
             items: detail,
-
             total,
-
             bayar: uangBayar,
-
-            kembalian
-
+            kembalian,
+            metode_pembayaran: metode
           };
 
-          dataTransaksi.push(transaksi);
+          db.query(
+            `INSERT INTO history_transaksi (total, bayar, kembalian) VALUES (?, ?, ?)`,
+            [total, uangBayar, kembalian],
+            () => {}
+          );
 
+          dataTransaksi.push(transaksi);
           dataHistory.push(transaksi);
 
           res.json({
-
             success: true,
-
             message: "Transaksi berhasil",
-
             data: transaksi
-
           });
-
         }
-
       }
     );
-
   });
-
 };
 
-
-// =======================================
-// HOLD TRANSAKSI
-// =======================================
 exports.holdTransaksi = (req, res) => {
-
   const { items } = req.body || {};
 
   if (!items || items.length === 0) {
@@ -153,55 +157,75 @@ exports.holdTransaksi = (req, res) => {
     });
   }
 
-const itemsFix = items.map(item => {
+  const fixedItems = [];
+  let processed = 0;
+  let hasError = false;
 
-  return {
-    id: Number(item.id),
-    nama: item.nama,
-    harga: Number(item.harga),
-    qty: Number(item.qty),
-    subtotal:
-      Number(item.harga) * Number(item.qty)
-  };
+  items.forEach((item) => {
+    db.query(
+      "SELECT * FROM produk WHERE id=?",
+      [item.id],
+      (err, result) => {
+        if (hasError) return;
 
-});
+        if (err) {
+          hasError = true;
+          return res.status(500).json({
+            success: false,
+            message: err.message
+          });
+        }
 
-const hold = {
+        if (result.length === 0) {
+          hasError = true;
+          return res.status(404).json({
+            success: false,
+            message: `Produk id ${item.id} tidak ditemukan`
+          });
+        }
 
-  id: dataHold.length + 1,
+        const produk = result[0];
+        const qty = Number(item.qty);
 
-  items: itemsFix
+        fixedItems.push({
+          id: produk.id,
+          nama: produk.nama,
+          harga: produk.harga,
+          qty,
+          subtotal: produk.harga * qty
+        });
 
-};
+        processed++;
 
-  dataHold.push(hold);
+        if (processed === items.length && !hasError) {
+          const hold = {
+            id: dataHold.length + 1,
+            items: fixedItems,
+            total: fixedItems.reduce((sum, i) => sum + i.subtotal, 0),
+            createdAt: new Date().toISOString()
+          };
 
-  res.json({
-    success: true,
-    message: "Transaksi di-hold",
-    data: hold
+          dataHold.push(hold);
+
+          res.json({
+            success: true,
+            message: "Transaksi di-hold",
+            data: hold
+          });
+        }
+      }
+    );
   });
-
 };
 
-
-// =======================================
-// GET HOLD
-// =======================================
 exports.getHold = (req, res) => {
-
   res.json({
     success: true,
     data: dataHold
   });
-
 };
 
-// =======================================
-// RECALL HOLD
-// =======================================
 exports.recallHold = (req, res) => {
-
   const { id } = req.params;
 
   const index = dataHold.findIndex(
@@ -209,62 +233,53 @@ exports.recallHold = (req, res) => {
   );
 
   if (index === -1) {
-
     return res.status(404).json({
       success: false,
       message: "Hold tidak ditemukan"
     });
-
   }
 
   const hold = dataHold[index];
-
-  // HAPUS DARI HOLD
   dataHold.splice(index, 1);
 
   res.json({
     success: true,
     data: hold
   });
-
 };
 
-
-// =======================================
-// HISTORY
-// =======================================
 exports.getHistory = (req, res) => {
+  db.query(
+    "SELECT * FROM transaksi ORDER BY created_at DESC LIMIT 100",
+    (err, result) => {
+      if (err) {
+        return res.json({
+          success: true,
+          data: dataHistory
+        });
+      }
 
-  res.json({
-    success: true,
-    data: dataHistory
-  });
-
+      res.json({
+        success: true,
+        data: result
+      });
+    }
+  );
 };
 
-
-// =======================================
-// GET TRANSAKSI
-// =======================================
 exports.getAllTransaksi = (req, res) => {
-
   res.json({
     success: true,
     data: dataTransaksi
   });
-
 };
 
-
-// =======================================
-// GET KAS
-// =======================================
 exports.getKas = (req, res) => {
-
   db.query(
-    "SELECT SUM(total) AS kas FROM transaksi",
+    `SELECT COALESCE(SUM(total), 0) AS kas
+     FROM transaksi
+     WHERE DATE(created_at) = CURDATE()`,
     (err, result) => {
-
       if (err) {
         return res.status(500).json({
           success: false,
@@ -276,8 +291,60 @@ exports.getKas = (req, res) => {
         success: true,
         kas: result[0].kas || 0
       });
-
     }
   );
+};
 
+exports.getDashboard = (req, res) => {
+  const now = new Date();
+  const tanggal = now.toLocaleDateString("id-ID", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+
+  db.query(
+    `SELECT
+       COUNT(*) AS jumlah_transaksi,
+       COALESCE(SUM(total), 0) AS pemasukan
+     FROM transaksi
+     WHERE DATE(created_at) = CURDATE()`,
+    (err, summary) => {
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: err.message
+        });
+      }
+
+      db.query(
+        `SELECT id, total, metode_pembayaran, bayar, kembalian, created_at
+         FROM transaksi
+         WHERE DATE(created_at) = CURDATE()
+         ORDER BY created_at DESC`,
+        (err2, transaksiHariIni) => {
+          if (err2) {
+            return res.status(500).json({
+              success: false,
+              message: err2.message
+            });
+          }
+
+          res.json({
+            success: true,
+            data: {
+              tanggal,
+              tanggalIso: now.toISOString().split("T")[0],
+              catatanHarian: `Pemasukan pada hari ini, ${tanggal}`,
+              jumlahTransaksi: summary[0].jumlah_transaksi || 0,
+              pemasukanHariIni: summary[0].pemasukan || 0,
+              transaksiHariIni: transaksiHariIni || [],
+              resetInfo: "Total kas direset otomatis setiap pukul 00:00"
+            }
+          });
+        }
+      );
+    }
+  );
 };

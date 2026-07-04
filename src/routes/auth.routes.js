@@ -25,4 +25,9 @@ router.post(
   authController.topupSaldo
 );
 
+router.post(
+  "/forgot-password",
+  authController.forgotPassword
+);
+
 module.exports = router;

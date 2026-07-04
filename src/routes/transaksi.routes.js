@@ -3,15 +3,14 @@ const express = require("express");
 const router = express.Router();
 
 const {
-
   createTransaksi,
   holdTransaksi,
   getHold,
   recallHold,
   getHistory,
   getAllTransaksi,
-  getKas
-
+  getKas,
+  getDashboard
 } = require("../controllers/transaksi.controller");
 
 
@@ -33,5 +32,7 @@ router.get("/", getAllTransaksi);
 
 // GET KAS
 router.get("/kas", getKas);
+
+router.get("/dashboard", getDashboard);
 
 module.exports = router;
